@@ -35,6 +35,8 @@ const DEFAULT_LAYERS = [
   "floods",
 ];
 
+const OPENFREEMAP_LIBERTY_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+
 export function OsintMap() {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -48,15 +50,39 @@ export function OsintMap() {
     if (!containerRef.current) return;
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: "https://tiles.openfreemap.org/styles/liberty",
+      style: OPENFREEMAP_LIBERTY_STYLE,
       center: [-46.63, -23.55],
-      zoom: 2.4,
+      zoom: 2.15,
+      bearing: -18,
+      pitch: 34,
+      minZoom: 1.1,
+      maxPitch: 70,
+      renderWorldCopies: false,
       attributionControl: { compact: true },
+      canvasContextAttributes: { antialias: true },
     });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
     mapRef.current = map;
 
+    const configureOpenFreeMap3D = () => {
+      map.setProjection({ type: "globe" });
+      map.setSky({
+        "sky-color": "#07111f",
+        "horizon-color": "#dbeafe",
+        "fog-color": "#0b1020",
+        "fog-ground-blend": 0.42,
+        "horizon-fog-blend": 0.72,
+        "sky-horizon-blend": 0.64,
+        "atmosphere-blend": 0.9,
+      });
+      if (map.getLayer("building-3d")) {
+        map.setPaintProperty("building-3d", "fill-extrusion-opacity", 0.92);
+      }
+      map.resize();
+    };
+
     map.on("load", () => {
+      configureOpenFreeMap3D();
       map.addSource("eonet", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
@@ -103,7 +129,13 @@ export function OsintMap() {
       map.on("mouseleave", "eonet-point", () => (map.getCanvas().style.cursor = ""));
     });
 
+    const resizeMap = () => map.resize();
+    const resizeFrame = window.requestAnimationFrame(resizeMap);
+    window.addEventListener("resize", resizeMap);
+
     return () => {
+      window.cancelAnimationFrame(resizeFrame);
+      window.removeEventListener("resize", resizeMap);
       map.remove();
     };
   }, []);
@@ -158,7 +190,9 @@ export function OsintMap() {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#05070c]">
-      <div ref={containerRef} className="absolute inset-0" />
+      <div className="absolute inset-0">
+        <div ref={containerRef} className="h-full w-full" />
+      </div>
 
       {/* Top-left brand */}
       <div className="pointer-events-none absolute left-5 top-5 z-10">
@@ -212,7 +246,7 @@ export function OsintMap() {
       {/* Bottom status */}
       <div className="pointer-events-none absolute bottom-5 left-5 z-10">
         <div className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[10px] tracking-[0.2em] text-white/50 backdrop-blur-xl">
-          BASEMAP · OPENFREEMAP LIBERTY
+          BASEMAP · OPENFREEMAP LIBERTY · GLOBE 3D
         </div>
       </div>
 
