@@ -87,7 +87,7 @@ export function OsintMap() {
       map.on("click", "eonet-point", (e) => {
         const f = e.features?.[0];
         if (!f) return;
-        const coords = (f.geometry as GeoJSON.Point).coordinates.slice() as [number, number];
+        const coords = (f.geometry as Point).coordinates.slice() as [number, number];
         new maplibregl.Popup({ offset: 12, className: "osint-popup" })
           .setLngLat(coords)
           .setHTML(
@@ -129,7 +129,7 @@ export function OsintMap() {
     const apply = () => {
       const src = map.getSource("eonet") as maplibregl.GeoJSONSource | undefined;
       if (!src) return;
-      const features: GeoJSON.Feature[] = [];
+      const features: Feature[] = [];
       for (const ev of events) {
         const cat = ev.categories[0];
         if (!cat || !enabled[cat.id]) continue;
